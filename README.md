@@ -269,7 +269,7 @@ Repository directories structure overview
 .
 ├── platforms/
 │   └── nginx-nodejs-26/
-│       ├── docker/
+│       ├── container/
 │       │   ├── config
 │       │   ├── .env
 │       │   ├── docker-compose.yml
