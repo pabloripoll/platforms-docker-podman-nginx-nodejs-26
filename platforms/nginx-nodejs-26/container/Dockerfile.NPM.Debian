@@ -1,6 +1,4 @@
-# Stage 1: Pull official Node binaries matching Debian Bookworm's glibc environment
-FROM node:26-bookworm-slim AS node-binaries
-FROM debian:bookworm-slim
+FROM node:26-trixie-slim
 
 ARG UID=1000
 ARG GID=1000
@@ -11,8 +9,9 @@ ENV UID=${UID}
 ENV GID=${GID}
 ENV USER=${USER}
 ENV GROUP=${GROUP}
+ENV SHELL=/bin/bash
 
-# Install Debian utilities
+# Install Debian utilities, NGINX, and Supervisor
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash \
     ca-certificates \
@@ -27,23 +26,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     supervisor \
     && rm -rf /var/lib/apt/lists/*
 
-# Create system group and user utilizing native Debian shadow-utils syntax
-RUN groupadd -g ${GID} ${GROUP} \
-    && useradd -u ${UID} -m -d /home/${USER} -s /bin/bash -g ${GROUP} ${USER} \
+# Create system group and user (reusing existing GID/UID if 'node' user occupies 1000)
+RUN groupadd -o -g ${GID} ${GROUP} \
+    && useradd -o -u ${UID} -m -d /home/${USER} -s /bin/bash -g ${GROUP} ${USER} \
     && chmod u+s /bin/su \
     && echo "${USER} ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
-# Map the verified NodeJS 24 environment from Stage 1 into native paths
-COPY --from=node-binaries /usr/local/include /usr/local/include
-COPY --from=node-binaries /usr/local/lib /usr/local/lib
-COPY --from=node-binaries /usr/local/bin /usr/local/bin
+# Create global symlinks for Supervisor and root processes that bypass /usr/local/bin
+RUN ln -sf /usr/local/bin/node /usr/bin/node \
+    && ln -sf /usr/local/bin/npm /usr/bin/npm \
+    && ln -sf /usr/local/bin/npx /usr/bin/npx
 
-# Force link core node engines and install global package managers safely
-RUN ln -s /usr/local/bin/node /usr/bin/node \
-    && ln -s /usr/local/bin/npm /usr/bin/npm \
-    && npm install -g yarn --force
+# Verify installations during the build phase
+RUN node -v && npm -v
 
-# Configure NGINX (Removes standard boilerplate definitions safely)
+# Configure NGINX
 COPY config/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY config/nginx/conf.d /etc/nginx/conf.d/
 
@@ -55,22 +52,22 @@ COPY config/supervisor/conf.d/. /etc/supervisor/conf.d/
 RUN mkdir -p /var/www
 WORKDIR /var/www
 
-# Copy files and fix permissions immediately
-COPY --chown=${USER}:${GROUP} . /var/www
+# Copy files and set read-only permissions for the runtime user
+COPY --chown=root:${GROUP} . /var/www
 
 # Clean up default server directories if they were initialized by APT
-RUN rm -rf /var/www/html /var/www/localhost
+RUN rm -rf /var/www/html /var/www/localhost \
+    && chmod -R 755 /var/www
 
-# Ensure Debian runtime/PID folders exist and are writable by your custom non-root user
-RUN mkdir -p /run /var/lib/nginx /var/log/nginx /var/log/supervisor /var/run/supervisor \
-    && chown -R ${USER}:${GROUP} /var/www /run /var/lib/nginx /var/log/nginx /var/log/supervisor /var/run/supervisor
+# Optional: install dependencies cleanly using npm's lockfile equivalent
+# RUN npm ci
+
+# Grant ownership ONLY to specific service runtime and log directories
+RUN mkdir -p /run/nginx /run/supervisor /var/lib/nginx /var/log/nginx /var/log/supervisor \
+    && chown -R ${USER}:${GROUP} /run/nginx /run/supervisor /var/lib/nginx /var/log/nginx /var/log/supervisor
 
 # Switch to non-root user execution
 USER ${USER}
-
-# Setup target Node environment pathways within the user's home folder profile
-ENV NPM_CONFIG_PREFIX=/home/${USER}/.npm-global
-ENV PATH=/home/${USER}/.npm-global/bin:$PATH
 
 EXPOSE 80 3000 8080
 

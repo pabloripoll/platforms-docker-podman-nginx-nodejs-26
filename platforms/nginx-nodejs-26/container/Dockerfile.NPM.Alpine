@@ -1,6 +1,6 @@
 # https://hub.docker.com/_/node
 FROM node:26-alpine AS node
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG UID
 ARG GID

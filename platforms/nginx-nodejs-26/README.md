@@ -23,17 +23,31 @@
 ![Yarn](https://shields.io/badge/yarn-%232C8EBB.svg?style=for-the-badge&logo=yarn&logoColor=white)
 
 Content:
-- Linux Alpine 3.24
-- Linux Debian 12 Slim *(Optional Dockerfile)*
+- Linux Alpine 3.25
+- Linux Debian 13 *(Trixie)* Slim *(Optional Dockerfile)*
 - NodeJS 26
-- PNPM
+- PNPM *(Optional Dockerfile)*
 <br><br>
 
 Sources:
 - https://nodejs.org/en
 <br><br>
 
-It can be installed the most known JS **back-end / API** frameworks:
+### This container service can be used for:
+
+![Javascript](https://shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=JavaScript&logoColor=black)
+![Typescript](https://shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+
+#### Front-end frameworks:
+
+![Vite](https://shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E)
+![Angular](https://shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white)
+![React](https://shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vue](https://shields.io/badge/Vue%20js-35495E?style=for-the-badge&logo=vuedotjs&logoColor=4FC08D)
+![Astro](https://shields.io/badge/Astro-0C1222?style=for-the-badge&logo=astro&logoColor=FDFDFE)
+![Svelte](https://shields.io/badge/Svelte-4A4A55?style=for-the-badge&logo=svelte&logoColor=FF3E00)
+
+#### Back-end / API frameworks:
 
 ![Express](https://shields.io/badge/express.js-%23404d59.svg?style=for-the-badge&logo=express&logoColor=%2361DAFB)
 ![NestJS](https://shields.io/badge/nestjs-%23E0234E.svg?style=for-the-badge&logo=nestjs&logoColor=white)
@@ -42,7 +56,9 @@ It can be installed the most known JS **back-end / API** frameworks:
 ![NextJS](https://shields.io/badge/next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 <br>
 
-Take into account that each framework will demand its specific configuration from inside container.
+#### Take into account that each framework will demand its specific configuration from inside container.
+
+<br>
 
 ### ⚠️ Research & Testing Repository
 
@@ -89,7 +105,7 @@ Require environment variables at `./container/.env` *(all are customizable)*:
 COMPOSE_LEAD=myproj                                 # <- lead abbreviation or acronym as part of related containers naming rule -------------------------> #
 COMPOSE_SLUG=dev                                    # <- instance/branch identifier (e.g., dev_a, dev_b) as part of the related containers naming rule --> #
 COMPOSE_CNET=$(COMPOSE_LEAD)-net-$(COMPOSE_SLUG)    # <- useful for networking to connect between containers --------------------------------------------> #
-COMPOSE_IMGK=alpine-3.24-nginx-nodejs-26            # <- real main image keys to manage automations for sharing resources -------------------------------> #
+COMPOSE_IMGK=alpine-3.25-nginx-nodejs-26            # <- real main image keys to manage automations for sharing resources -------------------------------> #
 COMPOSE_CAAS=$(COMPOSE_LEAD)-api-$(COMPOSE_SLUG)    # <- container name to build container as a service - container name --------------------------------> #
 COMPOSE_HOST=127.0.0.1                              # <- machine hostname referrer - not necessary for this project -------------------------------------> #
 COMPOSE_PORT=7501                                   # <- local machine port opened for container service ------------------------------------------------> #
@@ -213,10 +229,12 @@ $ make nginx-default-update           updates nginx default server block without
 
 ### Node.js 26 & pnpm Changes
 
-Starting with **Node.js 25/26**, **Corepack** is no longer bundled with Node.js. Both the Alpine *(node:26-alpine)* and Debian *(node:26-bookworm-slim)* Dockerfiles have been updated to match:
+Starting with **Node.js 25/26**, **Corepack** is no longer bundled with Node.js. Both the Alpine *(node:26-alpine)* and Debian *(node:26-trixie-slim)* Dockerfiles have been updated to match:
 
-- **Corepack removed by default**: The old Node.js 24 step *(corepack enable && corepack prepare pnpm@latest --activate)* has been commented out and replaced with a global install *(npm install -g pnpm@latest)*. Modern pnpm manages its own version from the packageManager field in package.json without Corepack.
+- **Corepack removed by default**: The old Node.js 24 step *(corepack enable && corepack prepare pnpm@latest --activate)* has been commented out and replaced with a global install *(npm install -g pnpm@latest)*. Modern pnpm manages its own version from the packageManager field in `package.json` without Corepack.
+
 - **Optional Corepack preserved**: If a project requires Corepack *(for example, to manage both Yarn and pnpm via shims)*, uncomment the Corepack block in the Dockerfile *(npm install -g corepack@latest && corepack enable && corepack prepare pnpm@latest --activate)* and rebuild.
+
 - **No build-time manifest copy or install**: To allow starting from an empty bind-mounted host directory, the Dockerfiles no longer include:
 
 ```dockerfile
@@ -228,7 +246,7 @@ RUN pnpm install --frozen-lockfile
 
 - **Starting from an empty directory**:
 	- Initialize a blank project with pnpm init, then install packages with pnpm add <pkg> (or pnpm add -D <pkg> for dev dependencies).
-	- Or scaffold a framework directly into /var/www with pnpm create [template] . (for example, pnpm create vite .).
+	- Or scaffold a framework directly into `/var/www` with pnpm create [template] . *(for example, pnpm create vite .)*.
 
 - **Using an existing repository**:
 	- Install dependencies strictly from your lockfile with `pnpm install --frozen-lockfile`.

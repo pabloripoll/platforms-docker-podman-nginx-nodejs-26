@@ -1,6 +1,6 @@
 # https://hub.docker.com/_/node
 FROM node:26-alpine AS node
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG UID
 ARG GID
@@ -74,8 +74,8 @@ USER ${USER}
 ENV PNPM_HOME="/home/${USER}/.local/share/pnpm"
 ENV PATH="${PNPM_HOME}:${PATH}"
 
-# Install dependencies strictly matching pnpm-lock.yaml
-RUN pnpm install --frozen-lockfile
+# Install dependencies strictly matching if any package.json pnpm-lock.yaml pnpm-workspace.yaml already exists
+#RUN pnpm install --frozen-lockfile
 
 # Add application from docker-compose.yml -> volumes: source
 COPY --chown=${USER}:${GROUP} ../ /var/www
